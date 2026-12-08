@@ -31,3 +31,17 @@
 - The frontend daemon listens on `127.0.0.1:5173`, backend on `127.0.0.1:8081`; Vite proxies `/health` to the backend.
 - `.github/workflows/ci.yml` runs `mise run check`. Keep the generated Hexlet workflow `.github/workflows/hexlet-check.yml` unchanged.
 - Git hooks are configured in `hk.pkl`; install them per clone with `hk install --mise`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in this repo’s GitHub Issues; use the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles map to same-named GitHub labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
