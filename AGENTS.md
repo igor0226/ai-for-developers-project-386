@@ -1,0 +1,33 @@
+# Repository instructions
+
+## Toolchain and commands
+
+- Use mise for the project toolchain. After first clone, run `mise trust` and `mise install --locked`; the install hook installs the pnpm workspace.
+- `mise run check` is the canonical gate used by CI and the hk pre-commit hook. It verifies generated API files, runs lint/format checks, typechecks, tests, and smoke tests.
+- Other tasks: `mise run lint`, `mise run typecheck`, `mise run test`, `mise run build`, `mise run format`, and `mise run generate`.
+- Focused tests: `pnpm --dir frontend exec vitest run src/App.test.tsx`; `./backend/gradlew -p backend test --tests 'dev.calendarbooking.health.HealthControllerTest'`.
+- `mise run check` starts the app daemons for smoke tests. For persistent local servers use `mise daemons start`, `mise daemons ls`, and `mise daemons stop`.
+
+## Verify changes
+
+- Before finishing any code or configuration change, run `mise run check`; it is the same full gate used by CI.
+- If a change affects production compilation or bundling, also run `mise run build`.
+- Use the focused test commands above while iterating, but still run the full check before finishing. For documentation-only changes, run `git diff --check`.
+- Use Conventional Commit messages in the form `type: description` or `type(scope): description`, with types such as `feat`, `fix`, and `chore`.
+
+## Stack and structure
+
+- Frontend: React 19, Vite 8, TypeScript 7, pnpm, shadcn/ui, Oxlint and Oxfmt. Entrypoint: `frontend/src/main.tsx`.
+- Backend: Java 25, Spring Boot 4.2, Gradle Wrapper 9.9, JUnit and Checkstyle. Entrypoint: `backend/src/main/java/dev/calendarbooking/CalendarBookingApplication.java`.
+- `frontend/` and `api/` are pnpm workspace packages. The root `package.json` contains workspace-level API generation/verification scripts; `backend/` is a separate Gradle project.
+- `api/main.tsp` is the API source of truth. `mise run generate` emits `api/generated/@typespec/openapi3/openapi.yaml` and the SDK under `frontend/src/generated/api/`.
+- Never edit generated files by hand; regenerate and include their output with contract changes.
+- Frontend typechecking uses TypeScript 7. The API package pins TypeScript 6 for `@hey-api/openapi-ts`; keep these versions separate unless SDK generation is verified against a newer compiler.
+- `mise.toml`/`mise.lock` pin the toolchain and declare dev daemons; `mise-tasks/` contains cross-stack task scripts. `eslint-plugin-react-you-might-not-need-an-effect` runs as an Oxlint JS plugin; its integration API is experimental.
+
+## Runtime and CI
+
+- This is a scaffold: the only backend route is `GET /health`; booking features and a database are not implemented. Do not add Docker/Compose unless requested.
+- The frontend daemon listens on `127.0.0.1:5173`, backend on `127.0.0.1:8081`; Vite proxies `/health` to the backend.
+- `.github/workflows/ci.yml` runs `mise run check`. Keep the generated Hexlet workflow `.github/workflows/hexlet-check.yml` unchanged.
+- Git hooks are configured in `hk.pkl`; install them per clone with `hk install --mise`.

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+pnpm api:verify
+mise-tasks/lint
+mise-tasks/typecheck
+mise-tasks/test
+node scripts/smoke-test.mjs
