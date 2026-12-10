@@ -1,27 +1,33 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
-import { getHealth } from "@/generated/api";
-import type { getHealth as getHealthFn } from "@/generated/api";
 
-vi.mock("@/generated/api", () => ({
-  getHealth: vi.fn<typeof getHealthFn>(),
-}));
+beforeEach(() => {
+  window.history.replaceState({}, "", "/");
+});
 
 describe("App", () => {
-  beforeEach(() => {
-    vi.mocked(getHealth).mockResolvedValue({
-      data: { status: "ok" },
-      request: new Request("http://localhost/health"),
-      response: new Response(),
-    });
-  });
-
-  it("renders the starter screen and verifies the API connection", async () => {
+  it("introduces the service and links to the booking page", () => {
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "Календарь звонков" })).toBeInTheDocument();
-    expect(await screen.findByText("Backend доступен")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Перепроверить API" })).toBeEnabled();
+    expect(
+      screen.getByRole("heading", { name: /Меньше переписки.*Больше времени на разговор/s }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Удобное время — без долгих согласований" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Посмотреть страницу записи" })).toHaveAttribute(
+      "href",
+      "/booking",
+    );
+  });
+
+  it("shows a clear placeholder on the booking page", () => {
+    window.history.replaceState({}, "", "/booking");
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: "Страница записи" })).toBeInTheDocument();
+    expect(screen.getByText("Сервис готовится к запуску — запись пока недоступна.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Вернуться на главную" })).toHaveAttribute("href", "/");
   });
 });
