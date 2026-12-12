@@ -72,6 +72,37 @@ class GuestBookingHttpTest {
     }
 
     @Test
+    void ownerCanReadUpcomingBookingsOfEveryTypeInStartOrderUsingTheirSnapshots() throws Exception {
+        putAvailability(
+                """
+                {
+                  "utcOffset": "+05:30",
+                  "intervals": [{"weekday": 2, "start": "11:00", "end": "13:00"}]
+                }
+                """);
+        createBooking(twentyMinuteTypeId, "2026-12-15T11:00:00+05:30");
+        createBooking(tenMinuteTypeId, "2026-12-15T12:00:00+05:30");
+        updateMeetingType(twentyMinuteTypeId, "Updated consultation", 35);
+
+        HttpResponse<String> response = getOwnerBookings();
+
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
+        assertThat(response.body())
+                .contains(
+                        "\"meetingTypeSnapshot\":{\"id\":\""
+                                + twentyMinuteTypeId
+                                + "\",\"title\":\"Long consultation\",\"duration\":20}",
+                        "\"meetingTypeSnapshot\":{\"id\":\""
+                                + tenMinuteTypeId
+                                + "\",\"title\":\"Short consultation\",\"duration\":10}",
+                        "\"startAt\":\"2026-12-15T11:00:00+05:30\"",
+                        "\"startAt\":\"2026-12-15T12:00:00+05:30\"")
+                .doesNotContain("Updated consultation");
+        assertThat(response.body().indexOf("\"startAt\":\"2026-12-15T11:00:00+05:30\""))
+                .isLessThan(response.body().indexOf("\"startAt\":\"2026-12-15T12:00:00+05:30\""));
+    }
+
+    @Test
     void guestReceivesConflictForAStaleRepeatedOrPartiallyOverlappingBooking() throws Exception {
         assertThat(createBooking(twentyMinuteTypeId, "2026-12-14T11:40:00+05:30").statusCode())
                 .isEqualTo(HttpStatus.CREATED.value());
@@ -139,6 +170,15 @@ class GuestBookingHttpTest {
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
+    private HttpResponse<String> getOwnerBookings() throws Exception {
+        HttpRequest request =
+                HttpRequest.newBuilder(
+                                URI.create("http://localhost:" + port + "/api/v1/owner/bookings"))
+                        .GET()
+                        .build();
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
     private void createMeetingType(String id, String title, int duration) throws Exception {
         HttpRequest request =
                 HttpRequest.newBuilder(
@@ -155,6 +195,28 @@ class GuestBookingHttpTest {
         HttpResponse<String> response =
                 httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(HttpStatus.CREATED.value());
+    }
+
+    private void updateMeetingType(String id, String title, int duration) throws Exception {
+        HttpRequest request =
+                HttpRequest.newBuilder(
+                                URI.create(
+                                        "http://localhost:"
+                                                + port
+                                                + "/api/v1/owner/meeting-types/"
+                                                + id))
+                        .header("Content-Type", "application/json")
+                        .method(
+                                "PATCH",
+                                HttpRequest.BodyPublishers.ofString(
+                                        """
+                                        {"title":"%s","duration":%d}
+                                        """
+                                                .formatted(title, duration)))
+                        .build();
+        HttpResponse<String> response =
+                httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
     }
 
     private void putAvailability(String body) throws Exception {

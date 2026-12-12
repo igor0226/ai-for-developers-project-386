@@ -3,11 +3,13 @@ import { OwnerAvailabilityPage } from "./features/availability/OwnerAvailability
 import { OwnerDashboard } from "./features/owner/OwnerDashboard";
 import { OwnerMeetingTypesPage } from "./features/meeting-types/OwnerMeetingTypesPage";
 import { GuestCalendarPage } from "./features/guest/GuestCalendarPage";
+import { OwnerBookingsPage } from "./features/owner-bookings/OwnerBookingsPage";
 
 const bookingPath = "/booking";
 const ownerPath = "/owner";
 const ownerAvailabilityPath = "/owner/availability";
 const ownerMeetingTypesPath = "/owner/meeting-types";
+const ownerBookingsPath = "/owner/bookings";
 
 function Brand() {
   return (
@@ -260,6 +262,9 @@ export default function App() {
   }
   if (window.location.pathname === ownerMeetingTypesPath) {
     return <OwnerMeetingTypesPage />;
+  }
+  if (window.location.pathname === ownerBookingsPath) {
+    return <OwnerBookingsPage />;
   }
   if (window.location.pathname === ownerPath) {
     return <OwnerDashboard />;

@@ -13,6 +13,12 @@ const ownerPages = [
     href: "/owner/meeting-types",
     icon: CalendarClock,
   },
+  {
+    title: "Предстоящие встречи",
+    description: "Просматривайте все будущие бронирования в одном списке.",
+    href: "/owner/bookings",
+    icon: CalendarClock,
+  },
 ];
 
 export function OwnerDashboard() {
@@ -39,7 +45,7 @@ export function OwnerDashboard() {
             аккаунт.
           </p>
         </div>
-        <nav aria-label="Настройки календаря" className="mt-8 grid gap-4 md:grid-cols-2">
+        <nav aria-label="Настройки календаря" className="mt-8 grid gap-4 md:grid-cols-3">
           {ownerPages.map(({ title, description, href, icon: Icon }) => (
             <a
               className="group rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
