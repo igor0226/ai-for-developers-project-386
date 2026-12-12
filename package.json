@@ -8,5 +8,8 @@
   "scripts": {
     "api:generate": "pnpm --dir api generate",
     "api:verify": "pnpm api:generate && git diff --exit-code HEAD -- api/generated frontend/src/generated"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
   }
 }
