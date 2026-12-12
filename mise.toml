@@ -43,9 +43,14 @@ description = "Generate OpenAPI and the TypeScript SDK"
 run = "pnpm api:generate"
 
 [tasks.check]
-description = "Run generation checks, lint, typechecks, tests, and smoke tests"
+description = "Run generation checks, lint, typechecks, tests, smoke tests, and Playwright E2E"
 daemons = ["backend", "frontend"]
 run = "mise-tasks/check"
+
+[tasks.e2e]
+description = "Run Playwright end-to-end tests against the local app"
+daemons = ["backend", "frontend"]
+run = "mise-tasks/e2e"
 
 [tasks.test]
 description = "Run frontend and backend tests"
