@@ -49,28 +49,27 @@ export default function MeetingTypesPage() {
   useEffect(() => {
     let isMounted = true;
 
-    async function loadMeetingTypes() {
-      setIsLoading(true);
-      setLoadError(null);
-      try {
-        const response = await fetch(collectionPath);
+    fetch(collectionPath)
+      .then(async (response) => {
         if (!response.ok) {
           throw new Error(await readError(response, "Не удалось загрузить типы встреч."));
         }
-        const types = (await response.json()) as MeetingType[];
+        return (await response.json()) as MeetingType[];
+      })
+      .then((types) => {
         if (isMounted) setMeetingTypes(types);
-      } catch (error) {
+      })
+      .catch((error: unknown) => {
         if (isMounted) {
           setLoadError(
             error instanceof Error ? error.message : "Не удалось загрузить типы встреч.",
           );
         }
-      } finally {
+      })
+      .finally(() => {
         if (isMounted) setIsLoading(false);
-      }
-    }
+      });
 
-    void loadMeetingTypes();
     return () => {
       isMounted = false;
     };

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import App from "../App";
+import App from "../../App";
 
 type MeetingType = {
   id: string;
@@ -22,7 +22,7 @@ function response(body: unknown, status = 200) {
 
 beforeEach(() => {
   meetingTypes.splice(0, meetingTypes.length);
-  window.history.replaceState({}, "", "/owner");
+  window.history.replaceState({}, "", "/owner/meeting-types");
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL, init?: RequestInit) => {

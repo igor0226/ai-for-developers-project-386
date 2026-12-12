@@ -1,8 +1,12 @@
 import { ArrowRight, CalendarDays, Clock3, Link2, MoveUpRight, UsersRound } from "lucide-react";
-import OwnerPage from "./owner/OwnerPage";
+import { OwnerAvailabilityPage } from "./features/availability/OwnerAvailabilityPage";
+import { OwnerDashboard } from "./features/owner/OwnerDashboard";
+import { OwnerMeetingTypesPage } from "./features/meeting-types/OwnerMeetingTypesPage";
 
 const bookingPath = "/booking";
 const ownerPath = "/owner";
+const ownerAvailabilityPath = "/owner/availability";
+const ownerMeetingTypesPath = "/owner/meeting-types";
 
 function Brand() {
   return (
@@ -105,9 +109,9 @@ function HomePage() {
         <nav aria-label="Основная навигация" className="flex items-center gap-4 sm:gap-8">
           <a
             className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline"
-            href="/owner"
+            href={ownerPath}
           >
-            Режим владельца
+            Для владельца
           </a>
           <a
             className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline"
@@ -282,7 +286,14 @@ function BookingPage() {
 }
 
 export default function App() {
-  if (window.location.pathname === bookingPath) return <BookingPage />;
-  if (window.location.pathname === ownerPath) return <OwnerPage />;
-  return <HomePage />;
+  if (window.location.pathname === ownerAvailabilityPath) {
+    return <OwnerAvailabilityPage />;
+  }
+  if (window.location.pathname === ownerMeetingTypesPath) {
+    return <OwnerMeetingTypesPage />;
+  }
+  if (window.location.pathname === ownerPath) {
+    return <OwnerDashboard />;
+  }
+  return window.location.pathname === bookingPath ? <BookingPage /> : <HomePage />;
 }
