@@ -23,5 +23,8 @@ jobs:
       - name: Install project tools
         run: mise install --locked
 
+      - name: Install Playwright Chromium and system dependencies
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Run project checks
         run: mise run check

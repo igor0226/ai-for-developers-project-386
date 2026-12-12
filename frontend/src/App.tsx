@@ -1,6 +1,15 @@
 import { ArrowRight, CalendarDays, Clock3, Link2, MoveUpRight, UsersRound } from "lucide-react";
+import { OwnerAvailabilityPage } from "./features/availability/OwnerAvailabilityPage";
+import { OwnerDashboard } from "./features/owner/OwnerDashboard";
+import { OwnerMeetingTypesPage } from "./features/meeting-types/OwnerMeetingTypesPage";
+import { GuestCalendarPage } from "./features/guest/GuestCalendarPage";
+import { OwnerBookingsPage } from "./features/owner-bookings/OwnerBookingsPage";
 
 const bookingPath = "/booking";
+const ownerPath = "/owner";
+const ownerAvailabilityPath = "/owner/availability";
+const ownerMeetingTypesPath = "/owner/meeting-types";
+const ownerBookingsPath = "/owner/bookings";
 
 function Brand() {
   return (
@@ -101,6 +110,12 @@ function HomePage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8 sm:py-6">
         <Brand />
         <nav aria-label="Основная навигация" className="flex items-center gap-4 sm:gap-8">
+          <a
+            className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline"
+            href={ownerPath}
+          >
+            Для владельца
+          </a>
           <a
             className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline"
             href="#how-it-works"
@@ -238,41 +253,21 @@ function StepCard({
   );
 }
 
-function BookingPage() {
-  return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8 sm:py-6">
-        <Brand />
-        <a className="text-sm font-semibold text-primary transition hover:text-primary/80" href="/">
-          На главную
-        </a>
-      </header>
-      <main className="flex flex-1 items-center justify-center px-5 py-16">
-        <section className="w-full max-w-lg rounded-[1.75rem] border border-slate-200/80 bg-white p-8 text-center shadow-[0_24px_70px_-45px_rgba(35,47,83,0.32)] sm:p-12">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-primary">
-            <CalendarDays aria-hidden="true" className="size-6" />
-          </span>
-          <p className="mt-6 text-xs font-semibold tracking-[0.16em] text-primary">СКОРО</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">Страница записи</h1>
-          <p className="mt-4 leading-7 text-muted-foreground">
-            Здесь появится календарь, в котором гости смогут выбрать удобное время для звонка.
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Сервис готовится к запуску — запись пока недоступна.
-          </p>
-          <a
-            className="mt-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            href="/"
-          >
-            Вернуться на главную
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </a>
-        </section>
-      </main>
-    </div>
-  );
-}
-
 export default function App() {
-  return window.location.pathname === bookingPath ? <BookingPage /> : <HomePage />;
+  if (window.location.pathname === bookingPath) {
+    return <GuestCalendarPage />;
+  }
+  if (window.location.pathname === ownerAvailabilityPath) {
+    return <OwnerAvailabilityPage />;
+  }
+  if (window.location.pathname === ownerMeetingTypesPath) {
+    return <OwnerMeetingTypesPage />;
+  }
+  if (window.location.pathname === ownerBookingsPath) {
+    return <OwnerBookingsPage />;
+  }
+  if (window.location.pathname === ownerPath) {
+    return <OwnerDashboard />;
+  }
+  return <HomePage />;
 }

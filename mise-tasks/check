@@ -6,3 +6,4 @@ mise-tasks/lint
 mise-tasks/typecheck
 mise-tasks/test
 node scripts/smoke-test.mjs
+mise-tasks/e2e
