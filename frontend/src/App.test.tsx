@@ -20,6 +20,7 @@ describe("App", () => {
       "href",
       "/booking",
     );
+    expect(screen.getByRole("link", { name: "Режим владельца" })).toHaveAttribute("href", "/owner");
   });
 
   it("shows a clear placeholder on the booking page", () => {
@@ -29,5 +30,12 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "Страница записи" })).toBeInTheDocument();
     expect(screen.getByText("Сервис готовится к запуску — запись пока недоступна.")).toBeVisible();
     expect(screen.getByRole("link", { name: "Вернуться на главную" })).toHaveAttribute("href", "/");
+  });
+
+  it("opens the owner meeting type management page at its own route", () => {
+    window.history.replaceState({}, "", "/owner");
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: "Типы встреч" })).toBeInTheDocument();
   });
 });
