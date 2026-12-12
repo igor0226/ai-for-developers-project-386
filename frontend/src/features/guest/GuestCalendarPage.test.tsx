@@ -157,6 +157,102 @@ describe("guest calendar", () => {
     ).toHaveTextContent("понедельник, 14 декабря");
   });
 
+  it("confirms a booking with its snapshot and selected time", async () => {
+    const createdBooking = {
+      bookingId: "booking-123",
+      meetingTypeSnapshot: {
+        id: "intro",
+        title: "Знакомство",
+        description: "Короткий разговор",
+        duration: 20,
+      },
+      guestProfileId: "guest-profile",
+      startAt: "2026-12-14T09:05:00+05:30",
+      endAt: "2026-12-14T09:25:00+05:30",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        if (requestUrl(input).includes("/bookings")) {
+          return Promise.resolve(
+            new Response(JSON.stringify(createdBooking), {
+              status: 201,
+              headers: { "Content-Type": "application/json" },
+            }),
+          );
+        }
+        return Promise.resolve(
+          jsonResponse(
+            requestUrl(input).includes("/meeting-types")
+              ? meetingTypes
+              : availability([{ startAt: "2026-12-14T09:05:00+05:30" }]),
+          ),
+        );
+      }),
+    );
+    openBookingPage();
+    fireEvent.click(await screen.findByRole("button", { name: /Знакомство.*20 минут/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /понедельник, 14 декабря/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "09:05" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Подтвердить запись" }));
+
+    expect(await screen.findByText("Встреча подтверждена")).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Встреча подтверждена" })).getByText("Знакомство"),
+    ).toBeVisible();
+    expect(screen.getByText(/понедельник, 14 декабря, 09:05–09:25/)).toBeVisible();
+    expect(screen.getByText("Номер бронирования: booking-123")).toBeVisible();
+    expect(screen.queryByLabelText(/имя|email/i)).not.toBeInTheDocument();
+  });
+
+  it("explains a booking conflict and lets the guest refresh and reselect", async () => {
+    let availabilityRequestCount = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        if (url.includes("/bookings")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                code: "SLOT_UNAVAILABLE",
+                message: "The selected time is no longer available.",
+              }),
+              {
+                status: 409,
+                headers: { "Content-Type": "application/json" },
+              },
+            ),
+          );
+        }
+        if (url.includes("/meeting-types")) {
+          return Promise.resolve(jsonResponse(meetingTypes));
+        }
+        availabilityRequestCount += 1;
+        return Promise.resolve(
+          jsonResponse(
+            availabilityRequestCount === 1
+              ? availability([{ startAt: "2026-12-14T09:05:00+05:30" }])
+              : availability(),
+          ),
+        );
+      }),
+    );
+    openBookingPage();
+    fireEvent.click(await screen.findByRole("button", { name: /Знакомство.*20 минут/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /понедельник, 14 декабря/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "09:05" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Подтвердить запись" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Это время уже занято.");
+    fireEvent.click(await screen.findByRole("button", { name: "Обновить свободные слоты" }));
+    await waitFor(() => expect(availabilityRequestCount).toBe(2));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "09:05" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText("Выберите дату")).toBeVisible();
+  });
+
   it("shows a clear error when the guest meeting types cannot be loaded", async () => {
     vi.stubGlobal(
       "fetch",

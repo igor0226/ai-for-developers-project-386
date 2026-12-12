@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
-import type { AvailabilityDay, AvailabilityWindow, MeetingType } from "@/generated/api/types.gen";
-import { fetchGuestAvailability, fetchGuestMeetingTypes } from "./guestApi";
+import type {
+  AvailabilityDay,
+  AvailabilityWindow,
+  Booking,
+  MeetingType,
+} from "@/generated/api/types.gen";
+import {
+  createGuestBookingRequest,
+  fetchGuestAvailability,
+  fetchGuestMeetingTypes,
+  SlotUnavailableError,
+} from "./guestApi";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -60,6 +70,11 @@ export function GuestCalendarPage() {
   const [availabilityError, setAvailabilityError] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [bookingState, setBookingState] = useState<"idle" | "submitting" | "conflict" | "error">(
+    "idle",
+  );
+  const [refreshingAvailability, setRefreshingAvailability] = useState(false);
   const requestId = useRef(0);
 
   useEffect(() => {
@@ -89,6 +104,8 @@ export function GuestCalendarPage() {
     setSelectedType(meetingType);
     setSelectedDate(null);
     setSelectedStart(null);
+    setBooking(null);
+    setBookingState("idle");
     setAvailability(null);
     setAvailabilityError(false);
     setAvailabilityState("loading");
@@ -104,6 +121,50 @@ export function GuestCalendarPage() {
         setAvailabilityError(true);
         setAvailabilityState("error");
       }
+    }
+  }
+
+  async function submitBooking() {
+    if (!selectedType || !selectedStart) {
+      return;
+    }
+
+    setBookingState("submitting");
+    try {
+      const createdBooking = await createGuestBookingRequest({
+        meetingTypeId: selectedType.id,
+        startAt: selectedStart,
+      });
+      setBooking(createdBooking);
+      setBookingState("idle");
+    } catch (error) {
+      if (error instanceof SlotUnavailableError) {
+        setSelectedStart(null);
+        setBookingState("conflict");
+      } else {
+        setBookingState("error");
+      }
+    }
+  }
+
+  async function refreshAvailability() {
+    if (!selectedType) {
+      return;
+    }
+    setRefreshingAvailability(true);
+    setBookingState("idle");
+    setSelectedDate(null);
+    setSelectedStart(null);
+    try {
+      const window = await fetchGuestAvailability(selectedType.id);
+      setAvailability(window);
+      setAvailabilityError(false);
+      setAvailabilityState("ready");
+    } catch {
+      setAvailabilityError(true);
+      setAvailabilityState("error");
+    } finally {
+      setRefreshingAvailability(false);
     }
   }
 
@@ -261,14 +322,67 @@ export function GuestCalendarPage() {
                       </div>
                     )}
                     {selectedStart && (
-                      <output className="mt-4 block text-sm text-muted-foreground">
-                        Вы выбрали {formatOwnerTime(selectedStart)}.
-                      </output>
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                        <p className="text-sm text-muted-foreground">
+                          Вы выбрали {formatOwnerTime(selectedStart)}.
+                        </p>
+                        <button
+                          className="min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60"
+                          disabled={bookingState === "submitting"}
+                          onClick={() => void submitBooking()}
+                          type="button"
+                        >
+                          {bookingState === "submitting" ? "Создаём запись…" : "Подтвердить запись"}
+                        </button>
+                      </div>
+                    )}
+                    {bookingState === "conflict" && (
+                      <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                        <p className="text-sm text-amber-900" role="alert">
+                          Это время уже занято. Обновите свободные слоты и выберите другое время.
+                        </p>
+                        <button
+                          className="mt-3 min-h-10 rounded-lg border border-amber-400 bg-white px-4 text-sm font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-60"
+                          disabled={refreshingAvailability}
+                          onClick={() => void refreshAvailability()}
+                          type="button"
+                        >
+                          {refreshingAvailability ? "Обновляем…" : "Обновить свободные слоты"}
+                        </button>
+                      </div>
+                    )}
+                    {bookingState === "error" && (
+                      <p className="mt-4 text-sm text-red-800" role="alert">
+                        Не удалось создать запись. Попробуйте ещё раз.
+                      </p>
                     )}
                   </div>
                 )}
               </>
             ) : null}
+          </section>
+        )}
+        {booking && (
+          <section
+            aria-live="polite"
+            aria-labelledby="booking-confirmation-heading"
+            className="mt-6 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm sm:p-7"
+          >
+            <p className="text-xs font-semibold tracking-[0.16em] text-emerald-800">
+              ЗАПИСЬ СОЗДАНА
+            </p>
+            <h2
+              className="mt-2 text-xl font-semibold tracking-tight text-emerald-950"
+              id="booking-confirmation-heading"
+            >
+              Встреча подтверждена
+            </h2>
+            <p className="mt-3 font-medium text-emerald-950">{booking.meetingTypeSnapshot.title}</p>
+            <p className="mt-1 text-sm text-emerald-900">
+              {formatOwnerDate(booking.startAt.slice(0, 10))}, {formatOwnerTime(booking.startAt)}–
+              {formatOwnerTime(booking.endAt)}
+            </p>
+            <p className="mt-3 text-xs text-emerald-800">Номер бронирования: {booking.bookingId}</p>
           </section>
         )}
       </main>
