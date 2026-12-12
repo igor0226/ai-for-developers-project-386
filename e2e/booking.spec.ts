@@ -22,7 +22,7 @@ async function createMeetingType(page: Page, meetingType: { id: string; title: s
   await expect(page.getByRole("heading", { name: "Типы встреч", exact: true })).toBeVisible();
   await page.getByLabel("ID типа встречи").fill(meetingType.id);
   await page.getByLabel("Название", { exact: true }).fill(meetingType.title);
-  await page.getByLabel("Описание", { exact: true }).fill("Сквозная проверка бронирования");
+  await page.getByLabel(/^Описание/).fill("Сквозная проверка бронирования");
   await page.getByLabel("Длительность (минуты)").fill("30");
   await page.getByRole("button", { name: "Создать тип встречи", exact: true }).click();
   await expect(page.getByRole("heading", { name: meetingType.title, exact: true })).toBeVisible();
@@ -111,9 +111,15 @@ test.describe("booking through the real application and API", () => {
 
     await page.goto("/owner/bookings");
     await expect(page.getByRole("heading", { name: "Предстоящие встречи" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: meetingType.title, exact: true })).toBeVisible();
+    const booking = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: meetingType.title, exact: true }),
+    });
+    await expect(booking).toHaveCount(1);
     await expect(
-      page.getByText(selectedSlot.startAt.slice(11, 16), { exact: false }),
+      booking.getByRole("heading", { name: meetingType.title, exact: true }),
+    ).toBeVisible();
+    await expect(
+      booking.getByText(selectedSlot.startAt.slice(11, 16), { exact: false }),
     ).toBeVisible();
   });
 
