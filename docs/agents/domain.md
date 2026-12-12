@@ -49,3 +49,7 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+## Record durable decisions as ADRs
+
+When a decision is settled, add a short ADR under `docs/adr/` only if all three are true: it is costly to reverse, surprising without context, and the result of a real trade-off between alternatives. Record the decision and why it was chosen; include rejected alternatives only when future readers would benefit from remembering them. Use the next sequential number. Keep ordinary requirements, unresolved questions, and implementation details in the relevant spec or issue instead.
