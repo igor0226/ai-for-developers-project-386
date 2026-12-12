@@ -169,6 +169,7 @@ describe("guest calendar", () => {
   });
 
   it("confirms a booking with its snapshot and selected time", async () => {
+    let resolveBooking!: (response: Response) => void;
     const createdBooking = {
       bookingId: "booking-123",
       meetingTypeSnapshot: {
@@ -185,12 +186,9 @@ describe("guest calendar", () => {
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
         if (requestUrl(input).includes("/bookings")) {
-          return Promise.resolve(
-            new Response(JSON.stringify(createdBooking), {
-              status: 201,
-              headers: { "Content-Type": "application/json" },
-            }),
-          );
+          return new Promise<Response>((resolve) => {
+            resolveBooking = resolve;
+          });
         }
         return Promise.resolve(
           jsonResponse(
@@ -205,9 +203,17 @@ describe("guest calendar", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Знакомство.*20 минут/ }));
     fireEvent.click(await screen.findByRole("button", { name: /понедельник, 14 декабря/i }));
     fireEvent.click(await screen.findByRole("button", { name: "09:05" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Подтвердить запись" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Подтвердить бронирование" }));
 
+    expect(await screen.findByRole("button", { name: "Создаём бронирование…" })).toBeDisabled();
+    resolveBooking(
+      new Response(JSON.stringify(createdBooking), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
     expect(await screen.findByText("Встреча подтверждена")).toBeVisible();
+    expect(screen.getByText("БРОНИРОВАНИЕ СОЗДАНО")).toBeVisible();
     expect(
       within(screen.getByRole("region", { name: "Встреча подтверждена" })).getByText("Знакомство"),
     ).toBeVisible();
@@ -253,7 +259,7 @@ describe("guest calendar", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Знакомство.*20 минут/ }));
     fireEvent.click(await screen.findByRole("button", { name: /понедельник, 14 декабря/i }));
     fireEvent.click(await screen.findByRole("button", { name: "09:05" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Подтвердить запись" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Подтвердить бронирование" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Это время уже занято.");
     fireEvent.click(await screen.findByRole("button", { name: "Обновить свободные слоты" }));
@@ -262,6 +268,30 @@ describe("guest calendar", () => {
       expect(screen.queryByRole("button", { name: "09:05" })).not.toBeInTheDocument(),
     );
     expect(screen.getByText("Выберите дату")).toBeVisible();
+  });
+
+  it("uses booking language when booking fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(
+          requestUrl(input).includes("/meeting-types")
+            ? jsonResponse(meetingTypes)
+            : requestUrl(input).includes("/bookings")
+              ? jsonResponse({ message: "temporarily unavailable" }, false)
+              : jsonResponse(availability([{ startAt: "2026-12-14T09:05:00+05:30" }])),
+        ),
+      ),
+    );
+    openBookingPage();
+    fireEvent.click(await screen.findByRole("button", { name: /Знакомство.*20 минут/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /понедельник, 14 декабря/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "09:05" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Подтвердить бронирование" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Не удалось создать бронирование. Попробуйте ещё раз.",
+    );
   });
 
   it("shows a clear error when the guest meeting types cannot be loaded", async () => {

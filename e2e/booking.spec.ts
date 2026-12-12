@@ -100,8 +100,9 @@ test.describe("booking through the real application and API", () => {
     await configureWeeklySchedule(page);
 
     const selectedSlot = await selectFirstAvailableSlot(page, meetingType);
-    await page.getByRole("button", { name: "Подтвердить запись" }).click();
+    await page.getByRole("button", { name: "Подтвердить бронирование" }).click();
     await expect(page.getByRole("heading", { name: "Встреча подтверждена" })).toBeVisible();
+    await expect(page.getByText("БРОНИРОВАНИЕ СОЗДАНО")).toBeVisible();
     const confirmation = page.getByRole("region", { name: "Встреча подтверждена" });
     await expect(
       confirmation.getByText(selectedSlot.startAt.slice(11, 16), { exact: false }),
@@ -129,7 +130,7 @@ test.describe("booking through the real application and API", () => {
     });
     expect(competingBooking.status()).toBe(201);
 
-    await page.getByRole("button", { name: "Подтвердить запись" }).click();
+    await page.getByRole("button", { name: "Подтвердить бронирование" }).click();
     await expect(page.getByRole("alert")).toHaveText(
       "Это время уже занято. Обновите свободные слоты и выберите другое время.",
     );

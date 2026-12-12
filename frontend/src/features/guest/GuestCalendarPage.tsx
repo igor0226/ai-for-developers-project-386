@@ -281,7 +281,9 @@ export function GuestCalendarPage() {
                           onClick={() => void submitBooking()}
                           type="button"
                         >
-                          {bookingState === "submitting" ? "Создаём запись…" : "Подтвердить запись"}
+                          {bookingState === "submitting"
+                            ? "Создаём бронирование…"
+                            : "Подтвердить бронирование"}
                         </button>
                       </div>
                     )}
@@ -302,7 +304,7 @@ export function GuestCalendarPage() {
                     )}
                     {bookingState === "error" && (
                       <p className="mt-4 text-sm text-red-800" role="alert">
-                        Не удалось создать запись. Попробуйте ещё раз.
+                        Не удалось создать бронирование. Попробуйте ещё раз.
                       </p>
                     )}
                   </div>
@@ -318,7 +320,7 @@ export function GuestCalendarPage() {
             className="mt-6 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm sm:p-7"
           >
             <p className="text-xs font-semibold tracking-[0.16em] text-emerald-800">
-              ЗАПИСЬ СОЗДАНА
+              БРОНИРОВАНИЕ СОЗДАНО
             </p>
             <h2
               className="mt-2 text-xl font-semibold tracking-tight text-emerald-950"

@@ -1,7 +1,6 @@
 package dev.calendarbooking.guestbooking;
 
-import dev.calendarbooking.availability.AvailabilityDay;
-import dev.calendarbooking.availability.AvailableSlot;
+import dev.calendarbooking.availability.FixedUtcOffset;
 import dev.calendarbooking.availability.GuestAvailabilityService;
 import dev.calendarbooking.availability.OwnerAvailabilityService;
 import dev.calendarbooking.booking.Booking;
@@ -9,6 +8,7 @@ import dev.calendarbooking.booking.Booking.MeetingTypeSnapshot;
 import dev.calendarbooking.booking.BookingIntervalProvider;
 import dev.calendarbooking.booking.CreateBookingRequest;
 import dev.calendarbooking.meetingtype.MeetingType;
+import dev.calendarbooking.meetingtype.MeetingTypeId;
 import dev.calendarbooking.meetingtype.MeetingTypeNotFoundException;
 import dev.calendarbooking.meetingtype.MeetingTypeService;
 import java.time.Instant;
@@ -28,7 +28,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class GuestBookingService {
 
-    private static final Pattern MEETING_TYPE_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
     private static final Pattern RFC3339_TIMESTAMP =
             Pattern.compile(
                     "^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?)"
@@ -62,7 +61,7 @@ public class GuestBookingService {
     public Booking create(CreateBookingRequest request) {
         if (request == null
                 || request.meetingTypeId() == null
-                || !MEETING_TYPE_ID.matcher(request.meetingTypeId()).matches()) {
+                || !MeetingTypeId.isValid(request.meetingTypeId())) {
             throw new BookingValidationException("A valid meetingTypeId is required.");
         }
 
@@ -81,14 +80,8 @@ public class GuestBookingService {
 
         synchronized (bookingIntervalProvider) {
             boolean available =
-                    guestAvailabilityService
-                            .getAvailability(request.meetingTypeId())
-                            .days()
-                            .stream()
-                            .map(AvailabilityDay::slots)
-                            .flatMap(List::stream)
-                            .map(AvailableSlot::startAt)
-                            .anyMatch(request.startAt()::equals);
+                    guestAvailabilityService.hasAvailableSlot(
+                            request.meetingTypeId(), request.startAt());
             if (!available) {
                 throw new BookingSlotUnavailableException();
             }
@@ -152,15 +145,8 @@ public class GuestBookingService {
     }
 
     private static Instant toInstant(LocalDateTime localDateTime, String offset) {
-        long offsetSeconds = offsetSeconds(offset);
+        long offsetSeconds = FixedUtcOffset.parse(offset).totalSeconds();
         return localDateTime.toInstant(ZoneOffset.UTC).minusSeconds(offsetSeconds);
-    }
-
-    private static long offsetSeconds(String offset) {
-        int sign = offset.charAt(0) == '-' ? -1 : 1;
-        int hours = Integer.parseInt(offset.substring(1, 3));
-        int minutes = Integer.parseInt(offset.substring(4, 6));
-        return sign * (hours * 60L + minutes) * 60L;
     }
 
     private record ParsedStart(LocalDateTime localDateTime, String offset) {}

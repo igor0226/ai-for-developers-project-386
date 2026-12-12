@@ -5,13 +5,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
 @Service
 public class MeetingTypeService {
 
-    private static final Pattern URL_SAFE_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
     private final Map<String, MeetingType> meetingTypes = new LinkedHashMap<>();
 
     public synchronized List<MeetingType> listOwnerMeetingTypes() {
@@ -80,7 +78,7 @@ public class MeetingTypeService {
     }
 
     private void validateId(String id) {
-        if (id == null || !URL_SAFE_ID.matcher(id).matches()) {
+        if (!MeetingTypeId.isValid(id)) {
             throw new MeetingTypeValidationException(
                     "ID must be 1–64 URL-safe letters, numbers, underscores, or hyphens.");
         }

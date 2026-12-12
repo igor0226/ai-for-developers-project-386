@@ -5,6 +5,7 @@ import dev.calendarbooking.availability.OwnerAvailabilityService.WeeklyAvailabil
 import dev.calendarbooking.booking.BookingIntervalProvider;
 import dev.calendarbooking.booking.BookingIntervalProvider.BookingInterval;
 import dev.calendarbooking.meetingtype.MeetingType;
+import dev.calendarbooking.meetingtype.MeetingTypeId;
 import dev.calendarbooking.meetingtype.MeetingTypeNotFoundException;
 import dev.calendarbooking.meetingtype.MeetingTypeService;
 import java.time.Clock;
@@ -16,13 +17,11 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
 @Service
 public class GuestAvailabilityService {
 
-    private static final Pattern MEETING_TYPE_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
     private static final DateTimeFormatter LOCAL_TIME_FORMAT =
             DateTimeFormatter.ofPattern("HH:mm:ss");
 
@@ -43,7 +42,7 @@ public class GuestAvailabilityService {
     }
 
     public AvailabilityWindow getAvailability(String meetingTypeId) {
-        if (meetingTypeId == null || !MEETING_TYPE_ID.matcher(meetingTypeId).matches()) {
+        if (!MeetingTypeId.isValid(meetingTypeId)) {
             throw new InvalidGuestAvailabilityRequestException();
         }
 
@@ -54,7 +53,7 @@ public class GuestAvailabilityService {
                         .orElseThrow(() -> new MeetingTypeNotFoundException(meetingTypeId));
         OwnerAvailability ownerAvailability = ownerAvailabilityService.getAvailability();
         String offset = ownerAvailability.utcOffset();
-        long offsetSeconds = offsetSeconds(offset);
+        long offsetSeconds = FixedUtcOffset.parse(offset).totalSeconds();
         Instant now = clock.instant();
         LocalDate today = ownerLocalDateTime(now, offsetSeconds).toLocalDate();
         List<BookingInterval> bookings = bookingIntervalProvider.findAll();
@@ -77,6 +76,14 @@ public class GuestAvailabilityService {
         }
 
         return new AvailabilityWindow(today.toString(), today.plusDays(13).toString(), days);
+    }
+
+    public boolean hasAvailableSlot(String meetingTypeId, String startAt) {
+        return getAvailability(meetingTypeId).days().stream()
+                .map(AvailabilityDay::slots)
+                .flatMap(List::stream)
+                .map(AvailableSlot::startAt)
+                .anyMatch(startAt::equals);
     }
 
     private static List<AvailableSlot> findSlots(
@@ -142,12 +149,5 @@ public class GuestAvailabilityService {
     private static LocalDateTime ownerLocalDateTime(Instant instant, long offsetSeconds) {
         return LocalDateTime.ofEpochSecond(
                 instant.getEpochSecond() + offsetSeconds, instant.getNano(), ZoneOffset.UTC);
-    }
-
-    private static long offsetSeconds(String offset) {
-        int sign = offset.charAt(0) == '-' ? -1 : 1;
-        int hours = Integer.parseInt(offset.substring(1, 3));
-        int minutes = Integer.parseInt(offset.substring(4, 6));
-        return sign * (hours * 60L + minutes) * 60L;
     }
 }
