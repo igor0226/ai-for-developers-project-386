@@ -145,16 +145,27 @@ describe("guest calendar", () => {
       name: /понедельник, 14 декабря/i,
     });
     expect(dateButton).toHaveTextContent("14");
+    const calendar = screen.getByRole("region", { name: "Даты и свободные слоты" });
+    expect(
+      within(calendar).getByRole("button", { name: /понедельник, 14 декабря/i }),
+    ).toBeVisible();
+    expect(
+      within(calendar).getByRole("button", { name: /воскресенье, 27 декабря/i }),
+    ).toBeVisible();
     fireEvent.click(dateButton);
 
     const slot = await screen.findByRole("button", { name: "09:05" });
     fireEvent.click(slot);
     expect(slot).toHaveAttribute("aria-pressed", "true");
     expect(
-      within(screen.getByRole("region", { name: "Доступные даты" })).getByRole("button", {
+      within(calendar).getByRole("button", {
         name: /понедельник, 14 декабря/i,
       }),
     ).toHaveTextContent("понедельник, 14 декабря");
+    expect(within(calendar).getByRole("button", { name: "09:05" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("confirms a booking with its snapshot and selected time", async () => {

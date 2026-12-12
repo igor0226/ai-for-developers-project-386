@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../../App";
 
@@ -82,12 +82,14 @@ describe("owner upcoming bookings", () => {
     openOwnerBookingsPage();
 
     expect(await screen.findByRole("heading", { name: "Предстоящие встречи" })).toBeVisible();
-    expect(screen.getByText("14 декабря 2026 г.")).toBeVisible();
-    expect(screen.getByText("00:05–00:25")).toBeVisible();
-    expect(screen.getByText("Планирование")).toBeVisible();
-    expect(screen.getByText("15 декабря 2026 г.")).toBeVisible();
-    expect(screen.getByText("11:40–12:10")).toBeVisible();
-    expect(screen.getByText("Консультация")).toBeVisible();
+    const appointments = screen.getByRole("region", { name: "Предстоящие встречи" });
+    expect(within(appointments).getByText("14 декабря 2026 г.")).toBeVisible();
+    expect(within(appointments).getByText("00:05–00:25")).toBeVisible();
+    expect(within(appointments).getByText("Планирование")).toBeVisible();
+    expect(within(appointments).getByText("15 декабря 2026 г.")).toBeVisible();
+    expect(within(appointments).getByText("11:40–12:10")).toBeVisible();
+    expect(within(appointments).getByText("Консультация")).toBeVisible();
+    expect(within(appointments).queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByText("guest-profile")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /отменить|перенести/i })).not.toBeInTheDocument();
   });

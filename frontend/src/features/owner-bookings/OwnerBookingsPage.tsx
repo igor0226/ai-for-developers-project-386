@@ -1,18 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Booking } from "@/generated/api/types.gen";
 import { fetchUpcomingOwnerBookings } from "./ownerBookingsApi";
+import { SharedCalendar, type CalendarDate } from "../calendar/SharedCalendar";
 
 type LoadState = "loading" | "ready" | "error";
-
-function formatOwnerDate(timestamp: string): string {
-  const [year, month, day] = timestamp.slice(0, 10).split("-").map(Number);
-  return new Intl.DateTimeFormat("ru-RU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, day)));
-}
 
 function formatOwnerTime(timestamp: string): string {
   return timestamp.slice(11, 16);
@@ -22,6 +13,22 @@ export function OwnerBookingsPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [reloadCount, setReloadCount] = useState(0);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const calendarDates: CalendarDate[] = [];
+
+  for (const booking of bookings) {
+    const date = booking.startAt.slice(0, 10);
+    let calendarDate = calendarDates.find((item) => item.date === date);
+    if (!calendarDate) {
+      calendarDate = { date, entries: [] };
+      calendarDates.push(calendarDate);
+    }
+    calendarDate.entries.push({
+      id: booking.bookingId,
+      label: booking.meetingTypeSnapshot.title,
+      startTime: formatOwnerTime(booking.startAt),
+      endTime: formatOwnerTime(booking.endAt),
+    });
+  }
 
   useEffect(() => {
     let isCurrentRequest = true;
@@ -109,28 +116,7 @@ export function OwnerBookingsPage() {
         ) : null}
 
         {loadState === "ready" && bookings.length > 0 ? (
-          <ol aria-label="Список предстоящих встреч" className="mt-10 grid gap-4">
-            {bookings.map((booking) => (
-              <li
-                className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6"
-                key={booking.bookingId}
-              >
-                <article className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h2 className="font-semibold tracking-tight">
-                      {booking.meetingTypeSnapshot.title}
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {formatOwnerDate(booking.startAt)}
-                    </p>
-                  </div>
-                  <p className="text-sm font-medium tabular-nums">
-                    {formatOwnerTime(booking.startAt)}–{formatOwnerTime(booking.endAt)}
-                  </p>
-                </article>
-              </li>
-            ))}
-          </ol>
+          <SharedCalendar dates={calendarDates} mode="owner" />
         ) : null}
       </main>
     </div>

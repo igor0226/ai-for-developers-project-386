@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
-import type {
-  AvailabilityDay,
-  AvailabilityWindow,
-  Booking,
-  MeetingType,
-} from "@/generated/api/types.gen";
+import type { AvailabilityWindow, Booking, MeetingType } from "@/generated/api/types.gen";
 import {
   createGuestBookingRequest,
   fetchGuestAvailability,
   fetchGuestMeetingTypes,
   SlotUnavailableError,
 } from "./guestApi";
+import { SharedCalendar, type CalendarDate } from "../calendar/SharedCalendar";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -28,36 +24,6 @@ function formatOwnerDate(date: string): string {
 
 function formatOwnerTime(startAt: string): string {
   return startAt.slice(11, 16);
-}
-
-function GuestDate({
-  day,
-  isSelected,
-  onSelect,
-}: {
-  day: AvailabilityDay;
-  isSelected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      aria-pressed={isSelected}
-      className={`rounded-xl border p-3 text-left transition ${
-        isSelected
-          ? "border-primary bg-blue-50 text-primary ring-2 ring-primary/15"
-          : "border-slate-200 bg-white hover:border-primary/50 hover:bg-slate-50"
-      }`}
-      onClick={onSelect}
-      type="button"
-    >
-      <span className="block text-sm font-medium capitalize">{formatOwnerDate(day.date)}</span>
-      <span className="mt-1 block text-xs text-muted-foreground">
-        {day.slots.length === 0
-          ? "Нет свободных слотов"
-          : `${day.slots.length} ${day.slots.length === 1 ? "свободный слот" : "свободных слотов"}`}
-      </span>
-    </button>
-  );
 }
 
 export function GuestCalendarPage() {
@@ -169,6 +135,15 @@ export function GuestCalendarPage() {
   }
 
   const selectedDay = availability?.days.find((day) => day.date === selectedDate);
+  const calendarDates: CalendarDate[] =
+    availability?.days.map((day) => ({
+      date: day.date,
+      entries: day.slots.map((slot) => ({
+        id: slot.startAt,
+        label: formatOwnerTime(slot.startAt),
+        startTime: formatOwnerTime(slot.startAt),
+      })),
+    })) ?? [];
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -276,53 +251,27 @@ export function GuestCalendarPage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   Даты и время указаны по часовому поясу владельца календаря.
                 </p>
-                <section
-                  aria-label="Доступные даты"
-                  className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
-                >
-                  {availability.days.map((day) => (
-                    <GuestDate
-                      day={day}
-                      isSelected={selectedDate === day.date}
-                      key={day.date}
-                      onSelect={() => {
-                        setSelectedDate(day.date);
-                        setSelectedStart(null);
-                      }}
-                    />
-                  ))}
-                </section>
+                <SharedCalendar
+                  dates={calendarDates}
+                  mode="guest"
+                  onDateSelect={(date) => {
+                    setSelectedDate(date);
+                    setSelectedStart(null);
+                  }}
+                  onEntrySelect={(entry) => setSelectedStart(entry.id)}
+                  selectedDate={selectedDate}
+                  selectedEntryId={selectedStart}
+                />
 
                 {selectedDay && (
-                  <div className="mt-6 border-t border-slate-100 pt-5">
-                    <h3 className="font-semibold capitalize">
-                      {formatOwnerDate(selectedDay.date)}
-                    </h3>
+                  <div className="mt-4">
                     {selectedDay.slots.length === 0 ? (
-                      <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-muted-foreground">
+                      <p className="rounded-xl bg-slate-50 p-4 text-sm text-muted-foreground">
                         На эту дату свободных слотов нет.
                       </p>
-                    ) : (
-                      <div aria-label="Свободные слоты" className="mt-3 flex flex-wrap gap-2">
-                        {selectedDay.slots.map((slot) => (
-                          <button
-                            aria-pressed={selectedStart === slot.startAt}
-                            className={`min-h-10 rounded-xl border px-4 text-sm font-semibold transition ${
-                              selectedStart === slot.startAt
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-slate-300 bg-white hover:border-primary hover:text-primary"
-                            }`}
-                            key={slot.startAt}
-                            onClick={() => setSelectedStart(slot.startAt)}
-                            type="button"
-                          >
-                            {formatOwnerTime(slot.startAt)}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                    ) : null}
                     {selectedStart && (
-                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         <p className="text-sm text-muted-foreground">
                           Вы выбрали {formatOwnerTime(selectedStart)}.
                         </p>
