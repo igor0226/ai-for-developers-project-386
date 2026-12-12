@@ -1,6 +1,8 @@
 import { ArrowRight, CalendarDays, Clock3, Link2, MoveUpRight, UsersRound } from "lucide-react";
+import { OwnerAvailabilityPage } from "./features/availability/OwnerAvailabilityPage";
 
 const bookingPath = "/booking";
+const ownerPath = "/owner";
 
 function Brand() {
   return (
@@ -101,6 +103,12 @@ function HomePage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8 sm:py-6">
         <Brand />
         <nav aria-label="Основная навигация" className="flex items-center gap-4 sm:gap-8">
+          <a
+            className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline"
+            href={ownerPath}
+          >
+            Для владельца
+          </a>
           <a
             className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline"
             href="#how-it-works"
@@ -274,5 +282,8 @@ function BookingPage() {
 }
 
 export default function App() {
+  if (window.location.pathname === ownerPath) {
+    return <OwnerAvailabilityPage />;
+  }
   return window.location.pathname === bookingPath ? <BookingPage /> : <HomePage />;
 }
