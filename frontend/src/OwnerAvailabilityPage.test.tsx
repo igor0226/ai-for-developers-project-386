@@ -5,7 +5,7 @@ import App from "./App";
 const emptySchedule = { utcOffset: "+00:00", intervals: [] };
 
 beforeEach(() => {
-  window.history.replaceState({}, "", "/owner");
+  window.history.replaceState({}, "", "/owner/availability");
   vi.stubGlobal("fetch", vi.fn());
 });
 

@@ -1,8 +1,12 @@
 import { ArrowRight, CalendarDays, Clock3, Link2, MoveUpRight, UsersRound } from "lucide-react";
 import { OwnerAvailabilityPage } from "./features/availability/OwnerAvailabilityPage";
+import { OwnerDashboard } from "./features/owner/OwnerDashboard";
+import { OwnerMeetingTypesPage } from "./features/meeting-types/OwnerMeetingTypesPage";
 
 const bookingPath = "/booking";
 const ownerPath = "/owner";
+const ownerAvailabilityPath = "/owner/availability";
+const ownerMeetingTypesPath = "/owner/meeting-types";
 
 function Brand() {
   return (
@@ -282,8 +286,14 @@ function BookingPage() {
 }
 
 export default function App() {
-  if (window.location.pathname === ownerPath) {
+  if (window.location.pathname === ownerAvailabilityPath) {
     return <OwnerAvailabilityPage />;
+  }
+  if (window.location.pathname === ownerMeetingTypesPath) {
+    return <OwnerMeetingTypesPage />;
+  }
+  if (window.location.pathname === ownerPath) {
+    return <OwnerDashboard />;
   }
   return window.location.pathname === bookingPath ? <BookingPage /> : <HomePage />;
 }

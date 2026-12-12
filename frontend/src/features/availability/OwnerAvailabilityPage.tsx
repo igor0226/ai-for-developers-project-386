@@ -66,8 +66,8 @@ export function OwnerAvailabilityPage() {
             Календарь звонков
           </span>
         </a>
-        <a className="text-sm font-semibold text-primary hover:underline" href="/">
-          На главную
+        <a className="text-sm font-semibold text-primary hover:underline" href="/owner">
+          Настройки владельца
         </a>
       </header>
 
