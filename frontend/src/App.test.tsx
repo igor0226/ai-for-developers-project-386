@@ -59,6 +59,10 @@ describe("App", () => {
       "href",
       "/owner/meeting-types",
     );
+    expect(screen.getByRole("link", { name: /Предстоящие встречи/ })).toHaveAttribute(
+      "href",
+      "/owner/bookings",
+    );
   });
 
   it("opens meeting type management at its own route", () => {
