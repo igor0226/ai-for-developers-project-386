@@ -1,0 +1,277 @@
+import { useEffect, useRef, useState } from "react";
+import { CalendarDays } from "lucide-react";
+import type { AvailabilityDay, AvailabilityWindow, MeetingType } from "@/generated/api/types.gen";
+import { fetchGuestAvailability, fetchGuestMeetingTypes } from "./guestApi";
+
+type LoadState = "loading" | "ready" | "error";
+
+function formatOwnerDate(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+  return new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(utcDate);
+}
+
+function formatOwnerTime(startAt: string): string {
+  return startAt.slice(11, 16);
+}
+
+function GuestDate({
+  day,
+  isSelected,
+  onSelect,
+}: {
+  day: AvailabilityDay;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      aria-pressed={isSelected}
+      className={`rounded-xl border p-3 text-left transition ${
+        isSelected
+          ? "border-primary bg-blue-50 text-primary ring-2 ring-primary/15"
+          : "border-slate-200 bg-white hover:border-primary/50 hover:bg-slate-50"
+      }`}
+      onClick={onSelect}
+      type="button"
+    >
+      <span className="block text-sm font-medium capitalize">{formatOwnerDate(day.date)}</span>
+      <span className="mt-1 block text-xs text-muted-foreground">
+        {day.slots.length === 0
+          ? "Нет свободных слотов"
+          : `${day.slots.length} ${day.slots.length === 1 ? "свободный слот" : "свободных слотов"}`}
+      </span>
+    </button>
+  );
+}
+
+export function GuestCalendarPage() {
+  const [meetingTypes, setMeetingTypes] = useState<MeetingType[]>([]);
+  const [typesState, setTypesState] = useState<LoadState>("loading");
+  const [typesError, setTypesError] = useState(false);
+  const [selectedType, setSelectedType] = useState<MeetingType | null>(null);
+  const [availability, setAvailability] = useState<AvailabilityWindow | null>(null);
+  const [availabilityState, setAvailabilityState] = useState<LoadState>("ready");
+  const [availabilityError, setAvailabilityError] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedStart, setSelectedStart] = useState<string | null>(null);
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    let isCurrentRequest = true;
+    fetchGuestMeetingTypes()
+      .then((types) => {
+        if (isCurrentRequest) {
+          setMeetingTypes(types.filter((type) => type.isActive));
+          setTypesState("ready");
+        }
+      })
+      .catch(() => {
+        if (isCurrentRequest) {
+          setTypesError(true);
+          setTypesState("error");
+        }
+      });
+
+    return () => {
+      isCurrentRequest = false;
+      requestId.current += 1;
+    };
+  }, []);
+
+  async function chooseMeetingType(meetingType: MeetingType) {
+    const request = ++requestId.current;
+    setSelectedType(meetingType);
+    setSelectedDate(null);
+    setSelectedStart(null);
+    setAvailability(null);
+    setAvailabilityError(false);
+    setAvailabilityState("loading");
+
+    try {
+      const window = await fetchGuestAvailability(meetingType.id);
+      if (request === requestId.current) {
+        setAvailability(window);
+        setAvailabilityState("ready");
+      }
+    } catch {
+      if (request === requestId.current) {
+        setAvailabilityError(true);
+        setAvailabilityState("error");
+      }
+    }
+  }
+
+  const selectedDay = availability?.days.find((day) => day.date === selectedDate);
+
+  return (
+    <div className="min-h-svh bg-background text-foreground">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5 sm:px-8 sm:py-6">
+        <a className="inline-flex items-center gap-3" href="/">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <CalendarDays aria-hidden="true" className="size-5" />
+          </span>
+          <span className="text-sm font-semibold tracking-tight sm:text-base">
+            Календарь звонков
+          </span>
+        </a>
+        <a className="text-sm font-semibold text-primary hover:underline" href="/">
+          На главную
+        </a>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-5 pb-16 pt-6 sm:px-8">
+        <div className="mb-8 max-w-2xl">
+          <p className="text-xs font-semibold tracking-[0.16em] text-primary">ГОСТЕВОЙ КАЛЕНДАРЬ</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+            Страница записи
+          </h1>
+          <p className="mt-3 leading-7 text-muted-foreground">
+            Выберите тип встречи, дату и свободный слот в календаре владельца.
+          </p>
+        </div>
+
+        <section
+          aria-labelledby="guest-meeting-types-heading"
+          className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7"
+        >
+          <h2 className="text-xl font-semibold tracking-tight" id="guest-meeting-types-heading">
+            Выберите тип встречи
+          </h2>
+          {typesState === "loading" ? (
+            <output aria-live="polite" className="mt-5 block rounded-xl bg-slate-50 p-4 text-sm">
+              Загружаем типы встреч…
+            </output>
+          ) : typesError ? (
+            <p
+              className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+              role="alert"
+            >
+              Не удалось загрузить типы встреч. Попробуйте обновить страницу.
+            </p>
+          ) : meetingTypes.length === 0 ? (
+            <p className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-muted-foreground">
+              Сейчас нет активных типов встреч.
+            </p>
+          ) : (
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+              {meetingTypes.map((meetingType) => (
+                <li key={meetingType.id}>
+                  <button
+                    aria-pressed={selectedType?.id === meetingType.id}
+                    className={`w-full rounded-2xl border p-4 text-left transition ${
+                      selectedType?.id === meetingType.id
+                        ? "border-primary bg-blue-50 ring-2 ring-primary/15"
+                        : "border-slate-200 hover:border-primary/50 hover:bg-slate-50"
+                    }`}
+                    onClick={() => void chooseMeetingType(meetingType)}
+                    type="button"
+                  >
+                    <span className="block font-semibold">{meetingType.title}</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                      {meetingType.duration} минут
+                    </span>
+                    {meetingType.description && (
+                      <span className="mt-2 block text-sm leading-6 text-muted-foreground">
+                        {meetingType.description}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {selectedType && (
+          <section
+            aria-labelledby="guest-availability-heading"
+            className="mt-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7"
+          >
+            <h2 className="text-xl font-semibold tracking-tight" id="guest-availability-heading">
+              Свободные слоты · {selectedType.title}
+            </h2>
+            {availabilityState === "loading" ? (
+              <output aria-live="polite" className="mt-5 block rounded-xl bg-slate-50 p-4 text-sm">
+                Загружаем свободные слоты…
+              </output>
+            ) : availabilityError ? (
+              <p
+                className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                role="alert"
+              >
+                Не удалось загрузить свободные слоты. Попробуйте выбрать тип встречи ещё раз.
+              </p>
+            ) : availability ? (
+              <>
+                <h3 className="mt-5 text-base font-semibold" id="guest-dates-heading">
+                  Выберите дату
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Даты и время указаны по часовому поясу владельца календаря.
+                </p>
+                <section
+                  aria-label="Доступные даты"
+                  className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  {availability.days.map((day) => (
+                    <GuestDate
+                      day={day}
+                      isSelected={selectedDate === day.date}
+                      key={day.date}
+                      onSelect={() => {
+                        setSelectedDate(day.date);
+                        setSelectedStart(null);
+                      }}
+                    />
+                  ))}
+                </section>
+
+                {selectedDay && (
+                  <div className="mt-6 border-t border-slate-100 pt-5">
+                    <h3 className="font-semibold capitalize">
+                      {formatOwnerDate(selectedDay.date)}
+                    </h3>
+                    {selectedDay.slots.length === 0 ? (
+                      <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-muted-foreground">
+                        На эту дату свободных слотов нет.
+                      </p>
+                    ) : (
+                      <div aria-label="Свободные слоты" className="mt-3 flex flex-wrap gap-2">
+                        {selectedDay.slots.map((slot) => (
+                          <button
+                            aria-pressed={selectedStart === slot.startAt}
+                            className={`min-h-10 rounded-xl border px-4 text-sm font-semibold transition ${
+                              selectedStart === slot.startAt
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-slate-300 bg-white hover:border-primary hover:text-primary"
+                            }`}
+                            key={slot.startAt}
+                            onClick={() => setSelectedStart(slot.startAt)}
+                            type="button"
+                          >
+                            {formatOwnerTime(slot.startAt)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {selectedStart && (
+                      <output className="mt-4 block text-sm text-muted-foreground">
+                        Вы выбрали {formatOwnerTime(selectedStart)}.
+                      </output>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : null}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

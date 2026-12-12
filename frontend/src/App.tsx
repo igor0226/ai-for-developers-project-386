@@ -2,6 +2,7 @@ import { ArrowRight, CalendarDays, Clock3, Link2, MoveUpRight, UsersRound } from
 import { OwnerAvailabilityPage } from "./features/availability/OwnerAvailabilityPage";
 import { OwnerDashboard } from "./features/owner/OwnerDashboard";
 import { OwnerMeetingTypesPage } from "./features/meeting-types/OwnerMeetingTypesPage";
+import { GuestCalendarPage } from "./features/guest/GuestCalendarPage";
 
 const bookingPath = "/booking";
 const ownerPath = "/owner";
@@ -250,42 +251,10 @@ function StepCard({
   );
 }
 
-function BookingPage() {
-  return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8 sm:py-6">
-        <Brand />
-        <a className="text-sm font-semibold text-primary transition hover:text-primary/80" href="/">
-          На главную
-        </a>
-      </header>
-      <main className="flex flex-1 items-center justify-center px-5 py-16">
-        <section className="w-full max-w-lg rounded-[1.75rem] border border-slate-200/80 bg-white p-8 text-center shadow-[0_24px_70px_-45px_rgba(35,47,83,0.32)] sm:p-12">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-primary">
-            <CalendarDays aria-hidden="true" className="size-6" />
-          </span>
-          <p className="mt-6 text-xs font-semibold tracking-[0.16em] text-primary">СКОРО</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">Страница записи</h1>
-          <p className="mt-4 leading-7 text-muted-foreground">
-            Здесь появится календарь, в котором гости смогут выбрать удобное время для звонка.
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Сервис готовится к запуску — запись пока недоступна.
-          </p>
-          <a
-            className="mt-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            href="/"
-          >
-            Вернуться на главную
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </a>
-        </section>
-      </main>
-    </div>
-  );
-}
-
 export default function App() {
+  if (window.location.pathname === bookingPath) {
+    return <GuestCalendarPage />;
+  }
   if (window.location.pathname === ownerAvailabilityPath) {
     return <OwnerAvailabilityPage />;
   }
@@ -295,5 +264,5 @@ export default function App() {
   if (window.location.pathname === ownerPath) {
     return <OwnerDashboard />;
   }
-  return window.location.pathname === bookingPath ? <BookingPage /> : <HomePage />;
+  return <HomePage />;
 }

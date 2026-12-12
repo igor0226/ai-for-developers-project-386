@@ -28,13 +28,22 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: "Для владельца" })).toHaveAttribute("href", "/owner");
   });
 
-  it("shows a clear placeholder on the booking page", () => {
+  it("opens the guest calendar on the booking page", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve([]),
+        }),
+      ),
+    );
     window.history.replaceState({}, "", "/booking");
     render(<App />);
 
     expect(screen.getByRole("heading", { name: "Страница записи" })).toBeInTheDocument();
-    expect(screen.getByText("Сервис готовится к запуску — запись пока недоступна.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Вернуться на главную" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("heading", { name: "Выберите тип встречи" })).toBeInTheDocument();
+    expect(screen.getByText("Загружаем типы встреч…")).toBeVisible();
   });
 
   it("shows owner navigation to both management pages", () => {
