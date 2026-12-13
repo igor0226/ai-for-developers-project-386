@@ -33,6 +33,9 @@ if [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || ((10#$port < 1 || 10#$port > 65535)); then
 fi
 
 export PORT=$((10#$port))
+mkdir -p /tmp/nginx/client_temp /tmp/nginx/proxy_temp /tmp/nginx/fastcgi_temp \
+    /tmp/nginx/uwsgi_temp /tmp/nginx/scgi_temp
+
 envsubst '${PORT}' < /etc/nginx/nginx.conf.template > /tmp/nginx.conf
 
 java -jar /app/app.jar &
