@@ -1,25 +1,28 @@
-import type { OwnerAvailability, ReplaceOwnerAvailabilityRequest } from "@/generated/api/types.gen";
-
-const availabilityUrl = "/api/v1/owner/availability";
+import {
+  getOwnerAvailability,
+  replaceOwnerAvailability,
+  type OwnerAvailability,
+  type ReplaceOwnerAvailabilityRequest,
+} from "@/generated/api";
+import { apiClient } from "@/lib/apiClient";
 
 export async function fetchOwnerAvailability(): Promise<OwnerAvailability> {
-  const response = await fetch(availabilityUrl);
-  if (!response.ok) {
+  const result = await getOwnerAvailability({ client: apiClient });
+  if (result.error || !result.data) {
     throw new Error("Could not load owner availability");
   }
-  return (await response.json()) as OwnerAvailability;
+  return result.data;
 }
 
 export async function saveOwnerAvailability(
   schedule: ReplaceOwnerAvailabilityRequest,
 ): Promise<OwnerAvailability> {
-  const response = await fetch(availabilityUrl, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(schedule),
+  const result = await replaceOwnerAvailability({
+    client: apiClient,
+    body: schedule,
   });
-  if (!response.ok) {
+  if (result.error || !result.data) {
     throw new Error("Could not save owner availability");
   }
-  return (await response.json()) as OwnerAvailability;
+  return result.data;
 }

@@ -1,7 +1,7 @@
 import { defineConfig } from "oxlint";
 
 export default defineConfig({
-  plugins: ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "vitest"],
+  plugins: ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "vitest", "eslint"],
   env: {
     browser: true,
     node: true,
@@ -17,6 +17,38 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   jsPlugins: ["eslint-plugin-react-you-might-not-need-an-effect"],
+  rules: {
+    "eslint/no-restricted-globals": [
+      "error",
+      {
+        globals: [
+          { name: "fetch", message: "Use generated API operations instead of raw fetch." },
+          {
+            name: "XMLHttpRequest",
+            message: "Use generated API operations instead of raw XMLHttpRequest.",
+          },
+        ],
+        checkGlobalObject: true,
+      },
+    ],
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            group: [
+              "@/generated/api/client/**",
+              "@/generated/api/client.gen",
+              "**/generated/api/client/**",
+              "**/generated/api/client.gen",
+            ],
+            message:
+              "Use generated operation functions; only lib/apiClient.ts may configure transport.",
+          },
+        ],
+      },
+    ],
+  },
   overrides: [
     {
       files: ["**/*.tsx"],
@@ -30,6 +62,18 @@ export default defineConfig({
         "react-you-might-not-need-an-effect/no-pass-data-to-parent": "error",
         "react-you-might-not-need-an-effect/no-external-store-subscription": "error",
         "react-you-might-not-need-an-effect/no-initialize-state": "error",
+      },
+    },
+    {
+      files: ["src/lib/apiClient.ts"],
+      rules: {
+        "eslint/no-restricted-imports": "off",
+      },
+    },
+    {
+      files: ["**/*.test.ts", "**/*.test.tsx"],
+      rules: {
+        "eslint/no-restricted-globals": "off",
       },
     },
   ],

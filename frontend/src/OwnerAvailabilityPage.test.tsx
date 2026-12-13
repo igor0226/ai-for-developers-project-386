@@ -1,11 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { ApiRequestMock } from "./test/apiRequestMock";
 
 const emptySchedule = { utcOffset: "+00:00", intervals: [] };
 
 beforeEach(() => {
   window.history.replaceState({}, "", "/owner/availability");
+  vi.stubGlobal("Request", ApiRequestMock);
   vi.stubGlobal("fetch", vi.fn());
 });
 
@@ -24,9 +26,10 @@ describe("owner availability page", () => {
           headers: { "Content-Type": "application/json" },
         }),
       )
-      .mockImplementationOnce(async (_input, init) => {
-        expect(init?.method).toBe("PUT");
-        expect(JSON.parse(String(init?.body))).toEqual({
+      .mockImplementationOnce(async (input) => {
+        const request = input as ApiRequestMock;
+        expect(request.method).toBe("PUT");
+        expect(JSON.parse(String(request.body))).toEqual({
           utcOffset: "-04:30",
           intervals: [{ weekday: 2, start: "10:00", end: "12:30" }],
         });
@@ -64,9 +67,8 @@ describe("owner availability page", () => {
 
     expect(await screen.findByText("Расписание сохранено.")).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/owner/availability");
-    expect(fetchMock.mock.calls[0][1]).toBeUndefined();
-    expect(fetchMock.mock.calls[1][0]).toBe("/api/v1/owner/availability");
+    expect((fetchMock.mock.calls[0][0] as ApiRequestMock).url).toBe("/api/v1/owner/availability");
+    expect((fetchMock.mock.calls[1][0] as ApiRequestMock).url).toBe("/api/v1/owner/availability");
   });
 
   it("shows a clear error if the schedule cannot be loaded", async () => {

@@ -1,12 +1,9 @@
-import { createClient } from "@/generated/api/client/client.gen";
-import { listUpcomingOwnerBookings } from "@/generated/api/sdk.gen";
-import type { Booking } from "@/generated/api/types.gen";
-
-const ownerBookingsClient = createClient({ baseUrl: "" });
+import { listUpcomingOwnerBookings, type Booking } from "@/generated/api";
+import { apiClient } from "@/lib/apiClient";
 
 export async function fetchUpcomingOwnerBookings(): Promise<Booking[]> {
   const result = await listUpcomingOwnerBookings({
-    client: ownerBookingsClient,
+    client: apiClient,
     throwOnError: true,
   });
   return result.data;
