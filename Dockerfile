@@ -24,7 +24,8 @@ RUN ./gradlew --no-daemon bootJar \
 FROM eclipse-temurin:25-jre AS runtime
 
 RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends curl nginx \
+    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+        curl gettext-base nginx \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app \
     && useradd --uid 10001 --gid app --home-dir /app --no-create-home \
@@ -36,9 +37,11 @@ RUN apt-get update \
 
 WORKDIR /app
 
+ENV PORT=8080
+
 COPY --from=backend-build --chown=app:app /workspace/app.jar ./app.jar
 COPY --from=frontend-build --chown=app:app /workspace/frontend/dist/ /usr/share/nginx/html/
-COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx.conf /etc/nginx/nginx.conf.template
 COPY docker/entrypoint.sh /usr/local/bin/container-entrypoint
 
 RUN chmod 0555 /usr/local/bin/container-entrypoint
@@ -48,6 +51,6 @@ USER app:app
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD curl --fail --silent http://127.0.0.1:8080/health || exit 1
+    CMD curl --fail --silent "http://127.0.0.1:${PORT:-8080}/health" || exit 1
 
 ENTRYPOINT ["/usr/local/bin/container-entrypoint"]

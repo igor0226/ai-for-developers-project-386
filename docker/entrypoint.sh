@@ -26,10 +26,19 @@ handle_shutdown() {
 
 trap handle_shutdown TERM INT
 
+port=${PORT:-8080}
+if [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || ((10#$port < 1 || 10#$port > 65535)); then
+    echo "PORT must be an integer between 1 and 65535" >&2
+    exit 64
+fi
+
+export PORT=$((10#$port))
+envsubst '${PORT}' < /etc/nginx/nginx.conf.template > /tmp/nginx.conf
+
 java -jar /app/app.jar &
 backend_pid=$!
 
-nginx -c /etc/nginx/nginx.conf -g 'daemon off;' &
+nginx -c /tmp/nginx.conf -g 'daemon off;' &
 nginx_pid=$!
 
 set +e
