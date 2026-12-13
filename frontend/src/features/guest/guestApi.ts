@@ -1,26 +1,22 @@
-import { createClient } from "@/generated/api/client/client.gen";
 import {
   createGuestBooking,
   getGuestAvailability,
   listGuestMeetingTypes,
-} from "@/generated/api/sdk.gen";
-import type {
-  AvailabilityWindow,
-  Booking,
-  CreateBookingRequest,
-  MeetingType,
-} from "@/generated/api/types.gen";
-
-const guestClient = createClient({ baseUrl: "" });
+  type AvailabilityWindow,
+  type Booking,
+  type CreateBookingRequest,
+  type MeetingType,
+} from "@/generated/api";
+import { apiClient } from "@/lib/apiClient";
 
 export async function fetchGuestMeetingTypes(): Promise<MeetingType[]> {
-  const result = await listGuestMeetingTypes({ client: guestClient, throwOnError: true });
+  const result = await listGuestMeetingTypes({ client: apiClient, throwOnError: true });
   return result.data;
 }
 
 export async function fetchGuestAvailability(meetingTypeId: string): Promise<AvailabilityWindow> {
   const result = await getGuestAvailability({
-    client: guestClient,
+    client: apiClient,
     query: { meetingTypeId },
     throwOnError: true,
   });
@@ -36,7 +32,7 @@ export class SlotUnavailableError extends Error {
 
 export async function createGuestBookingRequest(request: CreateBookingRequest): Promise<Booking> {
   const result = await createGuestBooking({
-    client: guestClient,
+    client: apiClient,
     body: request,
   });
   if (result.error) {

@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-
-type MeetingType = {
-  id: string;
-  title: string;
-  description?: string;
-  duration: number;
-  isActive: boolean;
-};
+import type { MeetingType } from "@/generated/api";
+import {
+  createOwnerMeetingType,
+  fetchOwnerMeetingTypes,
+  updateOwnerMeetingType,
+} from "./meetingTypesApi";
 
 type MeetingTypeForm = {
   id: string;
@@ -15,26 +13,12 @@ type MeetingTypeForm = {
   duration: string;
 };
 
-type ApiError = {
-  message?: string;
-};
-
-const collectionPath = "/api/v1/owner/meeting-types";
 const emptyForm: MeetingTypeForm = {
   id: "",
   title: "",
   description: "",
   duration: "30",
 };
-
-async function readError(response: Response, fallback: string) {
-  try {
-    const error = (await response.json()) as ApiError;
-    return error.message || fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 export default function MeetingTypesPage() {
   const [meetingTypes, setMeetingTypes] = useState<MeetingType[]>([]);
@@ -49,13 +33,7 @@ export default function MeetingTypesPage() {
   useEffect(() => {
     let isMounted = true;
 
-    fetch(collectionPath)
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(await readError(response, "Не удалось загрузить типы встреч."));
-        }
-        return (await response.json()) as MeetingType[];
-      })
+    fetchOwnerMeetingTypes()
       .then((types) => {
         if (isMounted) setMeetingTypes(types);
       })
@@ -103,28 +81,14 @@ export default function MeetingTypesPage() {
 
     const requestBody = {
       title: form.title,
-      description: editingId ? form.description : form.description || undefined,
       duration: Number(form.duration),
+      ...(editingId || form.description ? { description: form.description } : {}),
     };
 
     try {
-      const response = await fetch(
-        editingId ? `${collectionPath}/${encodeURIComponent(editingId)}` : collectionPath,
-        {
-          method: editingId ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(editingId ? requestBody : { id: form.id, ...requestBody }),
-        },
-      );
-      if (!response.ok) {
-        throw new Error(
-          await readError(
-            response,
-            "Не удалось сохранить тип встречи. Проверьте поля и повторите.",
-          ),
-        );
-      }
-      const savedMeetingType = (await response.json()) as MeetingType;
+      const savedMeetingType = editingId
+        ? await updateOwnerMeetingType(editingId, requestBody)
+        : await createOwnerMeetingType({ id: form.id, ...requestBody });
       setMeetingTypes((current) => {
         const exists = current.some((meetingType) => meetingType.id === savedMeetingType.id);
         return exists
@@ -150,15 +114,7 @@ export default function MeetingTypesPage() {
     setPendingId(meetingType.id);
     setActionError(null);
     try {
-      const response = await fetch(`${collectionPath}/${encodeURIComponent(meetingType.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive }),
-      });
-      if (!response.ok) {
-        throw new Error(await readError(response, "Не удалось изменить активность типа встречи."));
-      }
-      const updatedMeetingType = (await response.json()) as MeetingType;
+      const updatedMeetingType = await updateOwnerMeetingType(meetingType.id, { isActive });
       setMeetingTypes((current) =>
         current.map((item) => (item.id === updatedMeetingType.id ? updatedMeetingType : item)),
       );

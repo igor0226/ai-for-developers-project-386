@@ -22,6 +22,7 @@
 - `frontend/` and `api/` are pnpm workspace packages. The root `package.json` contains workspace-level API generation/verification scripts; `backend/` is a separate Gradle project.
 - `api/main.tsp` is the API source of truth. `mise run generate` emits `api/generated/@typespec/openapi3/openapi.yaml` and the SDK under `frontend/src/generated/api/`.
 - Never edit generated files by hand; regenerate and include their output with contract changes.
+- Frontend calls to this API must use generated operation functions from `@/generated/api`, normally through feature `*Api.ts` modules. Do not call raw `fetch`/`XMLHttpRequest`, hard-code `/api/v1` routes, or import generated low-level client internals outside `frontend/src/lib/apiClient.ts`. Tests may mock `fetch` or assert request paths; E2E tests may make real HTTP setup/assertion requests. Generated transport internals are the only production exception.
 - Frontend typechecking uses TypeScript 7. The API package pins TypeScript 6 for `@hey-api/openapi-ts`; keep these versions separate unless SDK generation is verified against a newer compiler.
 - `mise.toml`/`mise.lock` pin the toolchain and declare dev daemons; `mise-tasks/` contains cross-stack task scripts. `eslint-plugin-react-you-might-not-need-an-effect` runs as an Oxlint JS plugin; its integration API is experimental.
 
