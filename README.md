@@ -8,6 +8,10 @@
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
 
+## Публичный стенд
+
+[Открыть приложение](https://ai-for-developers-project-386-r7vb.onrender.com/)
+
 ## Стек
 
 - Frontend: React, TypeScript, Vite, pnpm, shadcn/ui
@@ -50,7 +54,7 @@ mise daemons ls
 mise daemons stop
 ```
 
-Единая проверка проекта запускает линтеры, проверку типов, тесты, актуализацию API/SDK и smoke test:
+Единая проверка проекта запускает линтеры, проверку типов, тесты, актуализацию API/SDK, smoke test и E2E:
 
 ```bash
 mise run check
@@ -75,7 +79,11 @@ mise run generate
 hk install --mise
 ```
 
-Git hook вызывает ту же команду `mise run check`, что и CI. Dockerfiles и Docker Compose пока не используются; контейнеризацию можно добавить отдельно, когда появится БД.
+Git hook вызывает ту же команду `mise run check`, что и CI. В CI E2E-тесты запускаются против приложения, собранного и запущенного в Docker.
+
+### Хранение данных
+
+Приложение пока не использует постоянную базу данных. Расписание, типы встреч и бронирования хранятся только в памяти backend и удаляются при остановке или перезапуске приложения, в том числе при redeploy.
 
 ### Технический smoke test
 
