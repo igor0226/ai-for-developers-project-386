@@ -8,6 +8,10 @@
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
 
+## Публичный стенд
+
+[Открыть приложение](https://ai-for-developers-project-386-r7vb.onrender.com/)
+
 ## Стек
 
 - Frontend: React, TypeScript, Vite, pnpm, shadcn/ui
