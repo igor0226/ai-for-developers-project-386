@@ -168,6 +168,46 @@ describe("guest calendar", () => {
     );
   });
 
+  it("groups a long slot list by hour and provides hour jump links", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(
+          jsonResponse(
+            requestUrl(input).includes("/meeting-types")
+              ? meetingTypes
+              : availability([
+                  { startAt: "2026-12-14T09:05:00+05:30" },
+                  { startAt: "2026-12-14T09:10:00+05:30" },
+                  { startAt: "2026-12-14T10:00:00+05:30" },
+                  { startAt: "2026-12-14T10:05:00+05:30" },
+                ]),
+          ),
+        ),
+      ),
+    );
+    openBookingPage();
+    fireEvent.click(await screen.findByRole("button", { name: /Знакомство.*20 минут/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /понедельник, 14 декабря/i }));
+
+    const hourNavigation = screen.getByRole("navigation", { name: "Переход к часу" });
+    expect(within(hourNavigation).getByRole("link", { name: "09:00" })).toHaveAttribute(
+      "href",
+      "#slot-hour-09",
+    );
+    expect(within(hourNavigation).getByRole("link", { name: "10:00" })).toHaveAttribute(
+      "href",
+      "#slot-hour-10",
+    );
+
+    const morningHour = screen.getByRole("region", { name: "09:00" });
+    const nextHour = screen.getByRole("region", { name: "10:00" });
+    expect(within(morningHour).getByRole("button", { name: "09:05" })).toBeVisible();
+    expect(within(morningHour).getByRole("button", { name: "09:10" })).toBeVisible();
+    expect(within(nextHour).getByRole("button", { name: "10:00" })).toBeVisible();
+    expect(within(nextHour).getByRole("button", { name: "10:05" })).toBeVisible();
+  });
+
   it("confirms a booking with its snapshot and selected time", async () => {
     let resolveBooking!: (response: Response) => void;
     const createdBooking = {
